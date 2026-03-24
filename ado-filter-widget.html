@@ -127,6 +127,9 @@
   .btn-primary {
     background: var(--accent);
     color: #fff;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
   }
 
   .btn-primary:hover {
@@ -256,7 +259,7 @@
 </div>
 
 <div class="actions">
-  <button class="btn btn-primary" id="btnApply" onclick="applyFilters()">Open Filtered Query</button>
+  <a class="btn btn-primary" id="btnApply" href="#" target="_top">Open Filtered Query</a>
   <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
 </div>
 
@@ -346,7 +349,8 @@
     }
 
     updateFilterTags(priority, market, capability, intakeType);
-    window.top.location.href = getQueryUrl(queryId);
+    // Update the link href so clicking navigates via anchor tag
+    document.getElementById('btnApply').href = getQueryUrl(queryId);
   }
 
   function resetFilters() {
@@ -402,17 +406,31 @@
     );
   }
 
-  // Update tags on dropdown change
+  function updateLink() {
+    const priority = document.getElementById('filterPriority').value;
+    const market = document.getElementById('filterMarket').value;
+    const capability = document.getElementById('filterCapability').value;
+    const intakeType = document.getElementById('filterIntakeType').value;
+
+    let queryId = null;
+    if (priority) queryId = CONFIG.queries.priority[priority];
+    else if (market) queryId = CONFIG.queries.market[market];
+    else if (capability) queryId = CONFIG.queries.capability[capability];
+    else if (intakeType) queryId = CONFIG.queries.intakeType[intakeType];
+
+    if (!queryId) queryId = CONFIG.baseQueryId;
+
+    document.getElementById('btnApply').href = getQueryUrl(queryId);
+    updateFilterTags(priority, market, capability, intakeType);
+  }
+
+  // Update link and tags on dropdown change
   ['filterPriority', 'filterMarket', 'filterCapability', 'filterIntakeType'].forEach(id => {
-    document.getElementById(id).addEventListener('change', () => {
-      updateFilterTags(
-        document.getElementById('filterPriority').value,
-        document.getElementById('filterMarket').value,
-        document.getElementById('filterCapability').value,
-        document.getElementById('filterIntakeType').value
-      );
-    });
+    document.getElementById(id).addEventListener('change', updateLink);
   });
+
+  // Set initial link
+  updateLink();
 </script>
 
 </body>
