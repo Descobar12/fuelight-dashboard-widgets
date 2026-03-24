@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intake Backlog Filter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #ffffff;
+    --surface: #f4f4f4;
+    --border: #e1e1e1;
+    --text-primary: #1a1a1a;
+    --text-secondary: #6b6b6b;
+    --accent: #0078d4;
+    --accent-hover: #106ebe;
+    --accent-light: #deecf9;
+    --high: #da3b01;
+    --medium: #ffaa44;
+    --low: #107c10;
+    --tag-bg: #e8e8e8;
+    --tag-text: #424242;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --radius: 4px;
+  }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .widget-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .widget-header svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .widget-header h1 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .filter-group label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .filter-group select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 0.15s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' stroke='%236b6b6b' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 24px;
+  }
+
+  .filter-group select:hover,
+  .filter-group select:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+  }
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 22px;
+  }
+
+  .filter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .filter-tag .remove {
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.7;
+  }
+
+  .filter-tag .remove:hover {
+    opacity: 1;
+  }
+
+  .filter-tag.priority-high {
+    background: #fde7e0;
+    color: var(--high);
+  }
+
+  .filter-tag.priority-medium {
+    background: #fff4e0;
+    color: #8a6200;
+  }
+
+  .filter-tag.priority-low {
+    background: #dff6dd;
+    color: var(--low);
+  }
+
+  .no-filters {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-style: italic;
+    padding: 2px 0;
+  }
+
+  .query-preview {
+    margin-top: 10px;
+    padding: 8px;
+    background: #f8f8f8;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    word-break: break-all;
+    line-height: 1.5;
+    max-height: 80px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .query-preview.visible {
+    display: block;
+  }
+
+  .toggle-query {
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: inherit;
+    padding: 0;
+    margin-top: 6px;
+  }
+
+  .toggle-query:hover {
+    text-decoration: underline;
+  }
+
+  /* ---- TODO CONFIG SECTION ---- */
+  .config-banner {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: #8a6200;
+    line-height: 1.5;
+  }
+
+  .config-banner strong {
+    color: #6d4c00;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget-header">
+  <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path d="M1 2h14v2H1V2zm2 4h10v2H3V6zm2 4h6v2H5v-2z"/>
+  </svg>
+  <h1>Intake Backlog Filters</h1>
+</div>
+
+<!-- TODO: Remove this banner once query IDs are configured -->
+<div class="config-banner" id="configBanner">
+  <strong>Setup needed:</strong> Confirm the 4 field reference names in the <code>CONFIG.fields</code> object match your ADO process template. See <code>ado-filter-config-reference.md</code> for instructions.
+</div>
+
+<div class="filter-grid">
+  <div class="filter-group">
+    <label>Intake Priority</label>
+    <select id="filterPriority">
+      <option value="">All</option>
+      <option value="High">High</option>
+      <option value="Medium">Medium</option>
+      <option value="Low">Low</option>
+      <option value="Needs Discovery">Needs Discovery</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Market</label>
+    <select id="filterMarket">
+      <option value="">All</option>
+      <option value="Global">Global</option>
+      <option value="BR">BR</option>
+      <option value="US">US</option>
+      <option value="GB">GB</option>
+      <option value="TR">TR</option>
+      <option value="Other">Other</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Capability Area</label>
+    <select id="filterCapability">
+      <option value="">All</option>
+      <option value="App / UI">App / UI</option>
+      <option value="Model">Model</option>
+      <option value="Model Observer">Model Observer</option>
+      <option value="Data">Data</option>
+      <option value="MLE">MLE</option>
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label>Intake Type</label>
+    <select id="filterIntakeType">
+      <option value="">All</option>
+      <option value="New Feature">New Feature</option>
+      <option value="Enhancement">Enhancement</option>
+      <option value="Bug Fix">Bug Fix</option>
+      <option value="Tech Debt">Tech Debt</option>
+      <option value="Research">Research</option>
+    </select>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="btnApply" onclick="applyFilters()">Open Filtered Query</button>
+  <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+</div>
+
+<div class="active-filters" id="activeFilters">
+  <span class="no-filters">No filters applied — showing all 198 work items</span>
+</div>
+
+<button class="toggle-query" onclick="toggleQuery()">Show WIQL preview</button>
+<div class="query-preview" id="queryPreview"></div>
+
+<script>
+  // =============================================================
+  //  CONFIGURATION — UPDATE THESE VALUES
+  // =============================================================
+  const CONFIG = {
+    // Your Azure DevOps org and project
+    org: 'BIA-Platform',
+    project: 'Fuelight360',
+
+    // Base query: "01. Intake Backlog - All" (Shared Queries → Elena)
+    // Source: https://dev.azure.com/BIA-Platform/Fuelight360/_queries/query-edit/fadbfd35-d86d-442d-8fdf-b547114e1be8/
+    baseQueryId: 'fadbfd35-d86d-442d-8fdf-b547114e1be8',
+
+    // Area path from the base query
+    areaPath: 'Fuelight360\\Fuelight Backlog Intake',
+
+    // ⚠️ CONFIRM THESE — field reference names may differ in your ADO instance
+    // To find them: Project Settings → Process → Work Item Type → Fields
+    // Or hover over columns in the query editor
+    fields: {
+      priority:   'Custom.IntakePriority',   // CONFIRM — could be 'Microsoft.VSTS.Common.Priority'
+      market:     'Custom.Market',            // CONFIRM
+      capability: 'Custom.CapabilityArea',    // CONFIRM — might have a dot or different casing
+      intakeType: 'Custom.IntakeType'         // CONFIRM
+    },
+
+    // Work item types from the base query filter
+    workItemTypes: ['Intake', 'Feedback', 'User Story', 'Bug']
+  };
+  // =============================================================
+
+  const filters = {
+    priority: '',
+    market: '',
+    capability: '',
+    intakeType: ''
+  };
+
+  function applyFilters() {
+    filters.priority = document.getElementById('filterPriority').value;
+    filters.market = document.getElementById('filterMarket').value;
+    filters.capability = document.getElementById('filterCapability').value;
+    filters.intakeType = document.getElementById('filterIntakeType').value;
+
+    updateFilterTags();
+    updateQueryPreview();
+
+    // Build the ADO query URL with WIQL
+    const wiql = buildWiql();
+    const encodedWiql = encodeURIComponent(wiql);
+
+    // Option 1: Open the ADO query editor with the WIQL
+    // This works if your org supports the _queries URL with wiql param
+    const queryUrl = `https://dev.azure.com/${CONFIG.org}/${CONFIG.project}/_workitems?_a=query&wiql=${encodedWiql}`;
+
+    // Option 2: If you have a saved query, navigate to the filtered version
+    // Uncomment below and comment out Option 1 if using saved queries:
+    // const queryUrl = `https://dev.azure.com/${CONFIG.org}/${CONFIG.project}/_queries/query/${CONFIG.baseQueryId}/`;
+
+    window.open(queryUrl, '_blank');
+  }
+
+  function buildWiql() {
+    let clauses = [];
+
+    // Base clause: work item types
+    if (CONFIG.workItemTypes.length > 0) {
+      const types = CONFIG.workItemTypes.map(t => `'${t}'`).join(', ');
+      clauses.push(`[System.WorkItemType] IN (${types})`);
+    }
+
+    // Team project + Area Path (matching base query)
+    clauses.push(`[System.TeamProject] = '${CONFIG.project}'`);
+    clauses.push(`[System.AreaPath] = '${CONFIG.areaPath}'`);
+
+    // Dynamic filter clauses
+    if (filters.priority) {
+      clauses.push(`[${CONFIG.fields.priority}] = '${filters.priority}'`);
+    }
+    if (filters.market) {
+      clauses.push(`[${CONFIG.fields.market}] = '${filters.market}'`);
+    }
+    if (filters.capability) {
+      clauses.push(`[${CONFIG.fields.capability}] = '${filters.capability}'`);
+    }
+    if (filters.intakeType) {
+      clauses.push(`[${CONFIG.fields.intakeType}] = '${filters.intakeType}'`);
+    }
+
+    return `SELECT [System.Id], [System.WorkItemType], [System.Title], [${CONFIG.fields.priority}], [${CONFIG.fields.market}], [${CONFIG.fields.capability}], [${CONFIG.fields.intakeType}] FROM workitems WHERE ${clauses.join(' AND ')} ORDER BY [System.CreatedDate] DESC`;
+  }
+
+  function resetFilters() {
+    document.getElementById('filterPriority').value = '';
+    document.getElementById('filterMarket').value = '';
+    document.getElementById('filterCapability').value = '';
+    document.getElementById('filterIntakeType').value = '';
+    filters.priority = '';
+    filters.market = '';
+    filters.capability = '';
+    filters.intakeType = '';
+    updateFilterTags();
+    updateQueryPreview();
+  }
+
+  function updateFilterTags() {
+    const container = document.getElementById('activeFilters');
+    container.innerHTML = '';
+
+    const activeCount = Object.values(filters).filter(v => v).length;
+
+    if (activeCount === 0) {
+      container.innerHTML = '<span class="no-filters">No filters applied — showing all work items</span>';
+      return;
+    }
+
+    if (filters.priority) {
+      const cls = filters.priority === 'High' ? 'priority-high'
+                : filters.priority === 'Medium' ? 'priority-medium'
+                : filters.priority === 'Low' ? 'priority-low' : '';
+      addTag(container, 'Priority: ' + filters.priority, 'filterPriority', cls);
+    }
+    if (filters.market) {
+      addTag(container, 'Market: ' + filters.market, 'filterMarket');
+    }
+    if (filters.capability) {
+      addTag(container, 'Capability: ' + filters.capability, 'filterCapability');
+    }
+    if (filters.intakeType) {
+      addTag(container, 'Type: ' + filters.intakeType, 'filterIntakeType');
+    }
+  }
+
+  function addTag(container, text, selectId, extraClass) {
+    const tag = document.createElement('span');
+    tag.className = 'filter-tag' + (extraClass ? ' ' + extraClass : '');
+    tag.innerHTML = `${text} <span class="remove" onclick="removeFilter('${selectId}')">&times;</span>`;
+    container.appendChild(tag);
+  }
+
+  function removeFilter(selectId) {
+    const sel = document.getElementById(selectId);
+    sel.value = '';
+    // Re-sync filters object
+    filters.priority = document.getElementById('filterPriority').value;
+    filters.market = document.getElementById('filterMarket').value;
+    filters.capability = document.getElementById('filterCapability').value;
+    filters.intakeType = document.getElementById('filterIntakeType').value;
+    updateFilterTags();
+    updateQueryPreview();
+  }
+
+  function toggleQuery() {
+    const el = document.getElementById('queryPreview');
+    el.classList.toggle('visible');
+    updateQueryPreview();
+  }
+
+  function updateQueryPreview() {
+    const el = document.getElementById('queryPreview');
+    if (el.classList.contains('visible')) {
+      el.textContent = buildWiql();
+    }
+  }
+
+  // Auto-apply filter tags on dropdown change (visual only, doesn't open URL)
+  ['filterPriority', 'filterMarket', 'filterCapability', 'filterIntakeType'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      filters.priority = document.getElementById('filterPriority').value;
+      filters.market = document.getElementById('filterMarket').value;
+      filters.capability = document.getElementById('filterCapability').value;
+      filters.intakeType = document.getElementById('filterIntakeType').value;
+      updateFilterTags();
+      updateQueryPreview();
+    });
+  });
+
+  // Hide config banner if already configured
+  if (CONFIG.baseQueryId !== 'PASTE-QUERY-GUID-HERE') {
+    document.getElementById('configBanner').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>
