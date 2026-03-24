@@ -346,7 +346,7 @@
     }
 
     updateFilterTags(priority, market, capability, intakeType);
-    window.open(getQueryUrl(queryId), '_blank');
+    window.top.location.href = getQueryUrl(queryId);
   }
 
   function resetFilters() {
